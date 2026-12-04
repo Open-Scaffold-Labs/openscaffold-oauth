@@ -71,6 +71,15 @@ npm start
 # 6. Exchange code for access token via POST /token
 ```
 
+## Configuration: cookie secret and degraded mode
+
+`COOKIE_SECRET` signs the session cookies and must be at least 32 random characters (`openssl rand -base64 48`).
+
+- **Production and any other non-dev environment**: if it is missing, short, a placeholder or the old published dev value, the server still starts but runs in a *degraded mode*. `/health` (always 200) reports `"status": "degraded"` and `"sign_in": "disabled"`; discovery and `/jwks` keep working; every other route (authorization, token, sessions, login and consent) answers `503`. Nothing crash-loops. Set the secret and restart.
+- **`NODE_ENV=development` or `test`**, or `OAUTH_ALLOW_INSECURE_DEV_SECRET=1`: a missing secret falls back to a published dev value, with a loud warning in the log and in `/health`. Never use this in production.
+
+See `docs/security-decisions.md`.
+
 ## Database
 
 Uses the shared `users` table in the `openfirehouse` database. Reads only — does not modify user records. OAuth state (grants, sessions, refresh tokens) is in-memory in v0.1; will migrate to PostgreSQL-backed adapter for production.
@@ -82,6 +91,7 @@ Items to address before deploying to `auth.openscaffoldlabs.com`:
 - [ ] Replace the in-memory adapter with a PostgreSQL adapter
 - [ ] Persistent JWKS (generate once, store securely, rotate on schedule)
 - [ ] HTTPS-only with valid TLS certificate
+- [x] Cookie secret required outside dev (degraded mode otherwise)
 - [ ] Secure cookies (httpOnly, secure, sameSite=lax)
 - [ ] Rate limiting on `/auth` and `/token`
 - [ ] 2FA enforcement (initially opt-in, then mandatory)
